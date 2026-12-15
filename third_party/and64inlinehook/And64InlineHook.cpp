@@ -32,6 +32,7 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/mman.h>
+#include <unistd.h>
 #include <android/log.h>
 
 #if defined(__aarch64__)
@@ -110,7 +111,11 @@ public:
 #define __intval(p)                reinterpret_cast<intptr_t>(p)
 #define __uintval(p)               reinterpret_cast<uintptr_t>(p)
 #define __ptr(p)                   reinterpret_cast<void *>(p)
-#define __page_size                4096
+// Page size is read at runtime: Android 15+ devices may use 16 KB pages, and mprotect() on a
+// 4 KB-aligned address fails with EINVAL there. __page_size_max is the largest page size Android
+// supports, used where a compile-time constant is required (static buffer alignment).
+#define __page_size                (static_cast<uintptr_t>(::sysconf(_SC_PAGESIZE)))
+#define __page_size_max            16384
 #define __page_align(n)            __align_up(static_cast<uintptr_t>(n), __page_size)
 #define __ptr_align(x)             __ptr(__align_down(reinterpret_cast<uintptr_t>(x), __page_size))
 #define __align_up(x, n)           (((x) + ((n) - 1)) & ~((n) - 1))
@@ -478,7 +483,7 @@ static void __fix_instructions(uint32_t *__restrict inp, int32_t count, uint32_t
 //-------------------------------------------------------------------------
 
 extern "C" {
-    static __attribute__((__aligned__(__page_size))) uint32_t __insns_pool[A64_MAX_BACKUPS][A64_MAX_INSTRUCTIONS * 10];
+    static __attribute__((__aligned__(__page_size_max))) uint32_t __insns_pool[A64_MAX_BACKUPS][A64_MAX_INSTRUCTIONS * 10];
 
     //-------------------------------------------------------------------------
 
