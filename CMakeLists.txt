@@ -48,12 +48,17 @@ target_compile_definitions(sf_rotate PRIVATE
 
 target_link_libraries(sf_rotate PRIVATE xzdec log dl and64inlinehook)
 
+# Support devices with 16 KB memory pages (Android 15+): align ELF LOAD segments to 16 KB.
+# Works unchanged on 4 KB devices.
+target_link_options(sf_rotate PRIVATE -Wl,-z,max-page-size=16384)
+
 target_compile_definitions(sf_rotate PRIVATE XZ_DEC_ANY_CHECK XZ_USE_CRC64)
 
 # injector
 
 add_executable(dlopen64 src/dlopen64.cpp)
 target_link_libraries(dlopen64 PRIVATE dl)
+target_link_options(dlopen64 PRIVATE -Wl,-z,max-page-size=16384)
 
 if (SFROTATE_DEBUG)
   target_compile_definitions(sf_rotate PRIVATE SFROTATE_DEBUG=1)
